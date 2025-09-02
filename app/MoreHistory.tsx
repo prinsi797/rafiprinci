@@ -1,6 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
     Image,
     ScrollView,
@@ -19,6 +20,7 @@ export default function MoreHistory() {
     const { data } = useLocalSearchParams();
     const [winnerData, setWinnerData] = useState<any>(null);
     const router = useRouter();
+    const { t } = useTranslation();
 
     useEffect(() => {
         if (data) {
@@ -46,7 +48,7 @@ export default function MoreHistory() {
                 <TouchableOpacity onPress={() => router.back()}>
                     <Ionicons name="arrow-back" size={24} color="black" />
                 </TouchableOpacity>
-                <Text style={styles.headerTitle}>Giveaway Details</Text>
+                <Text style={styles.headerTitle}>{t("giveaway_details")}</Text>
                 <View style={{ width: 24 }} />
             </View>
 

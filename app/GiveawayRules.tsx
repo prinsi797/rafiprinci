@@ -53,6 +53,8 @@ export default function GiveawayRules() {
     const [participation, setParticipation] = useState(false);
     const [keyword, setKeyword] = useState("");
     const [starting, setStarting] = useState(false);
+    const [giveawayTitle, setGiveawayTitle] = useState("");
+
 
     const [isRecording, setIsRecording] = useState(false);
     const [screenRecordEnabled, setScreenRecordEnabled] = useState(false);
@@ -70,6 +72,15 @@ export default function GiveawayRules() {
     };
 
     const startGiveawayHandler = async () => {
+        if (!giveawayTitle.trim()) {
+            Alert.alert("Validation Error", "Please enter a giveaway title.");
+            return;
+        }
+
+        if (!winner || Number(winner) < 1) {
+            Alert.alert("Validation Error", "Please select at least 1 winner.");
+            return;
+        }
         try {
             setStarting(true);
             if (isRecording) {
@@ -85,7 +96,7 @@ export default function GiveawayRules() {
 
             const res = await axios.post("https://instagram.adinsignia.com/winner.php", {
                 postUrl: data.post_url,
-                maxComments: 30,
+                maxComments: 100,
                 winnerCount: winner,
                 substitutesCount: altWinner,
                 singleUser: participation ? "1" : "0",
@@ -95,49 +106,35 @@ export default function GiveawayRules() {
             });
 
             if (res.data?.success === "success") {
-                try {
-                    const storedWinner = await AsyncStorage.getItem("winnerData");
-                    let parsedWinners = storedWinner ? JSON.parse(storedWinner) : [];
+                // ✅ Save winner and post data
+                const storedWinner = await AsyncStorage.getItem("winnerData");
+                let parsedWinners = storedWinner ? JSON.parse(storedWinner) : [];
+                if (!Array.isArray(parsedWinners)) parsedWinners = [parsedWinners];
 
-                    if (!Array.isArray(parsedWinners)) {
-                        parsedWinners = [parsedWinners];
-                    }
-                    const newWinnerEntry = {
-                        id: Date.now(),
-                        postUrl: data.post_url,
-                        postData: data,
-                        winnerResponse: res.data,
-                        createdAt: new Date().toISOString(),
-                    };
-                    parsedWinners.unshift(newWinnerEntry);
+                parsedWinners.unshift({
+                    id: Date.now(),
+                    postUrl: data.post_url,
+                    postData: data,
+                    winnerResponse: res.data,
+                    createdAt: new Date().toISOString(),
+                });
 
-                    await AsyncStorage.setItem("winnerData", JSON.stringify(parsedWinners));
-                    const storedPosts = await AsyncStorage.getItem("postData");
-                    let parsedPosts = storedPosts ? JSON.parse(storedPosts) : [];
+                await AsyncStorage.setItem("winnerData", JSON.stringify(parsedWinners));
 
-                    if (!Array.isArray(parsedPosts)) {
-                        parsedPosts = [parsedPosts];
-                    }
-                    const newPostEntry = {
-                        id: Date.now(),
-                        ...data,
-                    };
+                const storedPosts = await AsyncStorage.getItem("postData");
+                let parsedPosts = storedPosts ? JSON.parse(storedPosts) : [];
+                if (!Array.isArray(parsedPosts)) parsedPosts = [parsedPosts];
 
-                    parsedPosts.unshift(newPostEntry);
+                parsedPosts.unshift({ id: Date.now(), ...data });
+                await AsyncStorage.setItem("postData", JSON.stringify(parsedPosts));
 
-                    await AsyncStorage.setItem("postData", JSON.stringify(parsedPosts));
+                setStarting(false);
 
-                    setStarting(false);
-
-                    navigation.navigate("GiveawayStart", {
-                        countdownTime: countdown,
-                        winnersData: JSON.stringify(res.data),
-                        postData: JSON.stringify(data),
-                    } as any);
-                } catch (err) {
-                    console.error("❌ Error saving winner/post data:", err);
-                    setStarting(false);
-                }
+                navigation.navigate("GiveawayStart", {
+                    countdownTime: countdown,
+                    winnersData: JSON.stringify(res.data),
+                    postData: JSON.stringify(data),
+                } as any);
             } else {
                 const errorMessage = res.data?.message || "Unexpected error from API";
                 alert("Error: " + errorMessage);
@@ -211,32 +208,36 @@ export default function GiveawayRules() {
 
                     {/* Giveaway Title */}
                     <Text style={styles.label}>Giveaway Title</Text>
-                    <TextInput placeholder="Holiday Giveaway" style={styles.input} />
+                    <TextInput placeholder="Holiday Giveaway" style={styles.input} placeholderTextColor="#888" value={giveawayTitle}
+                        onChangeText={setGiveawayTitle}
+                    />
 
                     {/* Winners */}
                     <Text style={styles.label}>Winners</Text>
-                    <View style={styles.dropdownContainer}>
+                    <View style={styles.dropdownContainer} >
                         <Picker
                             selectedValue={winner}
                             onValueChange={(itemValue) => setWinner(itemValue)}
                             style={[styles.picker, Platform.OS === "ios" && { height: 150 }]}
                         >
-                            <Picker.Item label="1" value="1" />
-                            <Picker.Item label="2" value="2" />
-                            <Picker.Item label="3" value="3" />
-                            <Picker.Item label="4" value="4" />
-                            <Picker.Item label="5" value="5" />
+                            <Picker.Item label="Select Winner" value="" color="#888" />
+                            <Picker.Item label="1" value="1" color="#000" />
+                            <Picker.Item label="2" value="2" color="#000" />
+                            <Picker.Item label="3" value="3" color="#000" />
+                            <Picker.Item label="4" value="4" color="#000" />
+                            <Picker.Item label="5" value="5" color="#000" />
                         </Picker>
                     </View>
                     {/* Alternate Winners */}
                     <Text style={styles.label}>Alternate Winners</Text>
                     <View style={styles.dropdownContainer}>
                         <Picker selectedValue={altWinner} onValueChange={(itemValue) => setAltWinner(itemValue)} style={styles.picker}>
-                            <Picker.Item label="1" value="1" />
-                            <Picker.Item label="2" value="2" />
-                            <Picker.Item label="3" value="3" />
-                            <Picker.Item label="4" value="4" />
-                            <Picker.Item label="5" value="5" />
+                            <Picker.Item label="Select Alternate Winner" value="" color="#888" />
+                            <Picker.Item label="1" value="1" color="#000" />
+                            <Picker.Item label="2" value="2" color="#000" />
+                            <Picker.Item label="3" value="3" color="#000" />
+                            <Picker.Item label="4" value="4" color="#000" />
+                            <Picker.Item label="5" value="5" color="#000" />
                         </Picker>
                     </View>
 
@@ -248,7 +249,7 @@ export default function GiveawayRules() {
 
                     {/* Keyword */}
                     <Text style={styles.label}>Keyword (Optional)</Text>
-                    <TextInput placeholder="Add keyword" style={styles.input} value={keyword} onChangeText={setKeyword} />
+                    <TextInput placeholder="Add keyword" style={styles.input} value={keyword} onChangeText={setKeyword} placeholderTextColor="#888" />
 
                     {/* Countdown */}
                     <Text style={styles.label}>Countdown</Text>
@@ -272,8 +273,17 @@ export default function GiveawayRules() {
                 </View>
 
                 {/* Button */}
-                <TouchableOpacity style={styles.button} onPress={startGiveawayHandler} disabled={starting}>
+                {/* <TouchableOpacity style={styles.button} onPress={startGiveawayHandler} disabled={starting}>
                     <Text style={styles.buttonText}>{starting ? `Starting in ${countdown}...` : "START GIVEAWAY"}</Text>
+                </TouchableOpacity> */}
+                <TouchableOpacity
+                    style={styles.button}
+                    onPress={startGiveawayHandler}
+                    disabled={starting}
+                >
+                    <Text style={styles.buttonText}>
+                        START GIVEAWAY
+                    </Text>
                 </TouchableOpacity>
             </ScrollView>
         </GradientScreen>
@@ -385,6 +395,7 @@ const styles = StyleSheet.create({
     input: {
         backgroundColor: "#fff",
         borderRadius: 10,
+        color: "#000",
         padding: 12,
         fontSize: 14,
     },

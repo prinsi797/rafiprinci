@@ -1,7 +1,8 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import axios from "axios";
 import { useRouter } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
     ActivityIndicator,
     Alert,
@@ -18,7 +19,7 @@ import {
 import Icon from "react-native-vector-icons/Ionicons";
 import GradientScreen from "../components/GradientScreen";
 
-// Type definitions for better type safety
+// Type definitions
 interface PackageItem {
     id: number;
     product_id: string;
@@ -43,32 +44,32 @@ export default function Package() {
     const [refreshing, setRefreshing] = useState(false);
     const [selected, setSelected] = useState<number | null>(null);
     const [purchasing, setPurchasing] = useState(false);
+    const [coins, setCoins] = useState<number>(0);
+    const isMounted = useRef(true);
     const { width } = useWindowDimensions();
     const router = useRouter();
+    const { t } = useTranslation();
 
+    // Fetch packages
     const fetchPacks = useCallback(async (isRefresh = false) => {
         try {
-            if (!isRefresh) {
-                setLoading(true);
-            }
+            if (!isRefresh) setLoading(true);
 
             const controller = new AbortController();
-            const timeoutId = setTimeout(() => controller.abort(), 10000); // 10 second timeout
+            const timeoutId = setTimeout(() => controller.abort(), 10000);
 
             const response = await fetch("https://insta.adinsignia.com/api/getcoupon", {
-                method: 'GET',
+                method: "GET",
                 headers: {
-                    'Content-Type': 'application/json',
-                    'Accept': 'application/json',
+                    "Content-Type": "application/json",
+                    Accept: "application/json",
                 },
                 signal: controller.signal,
             });
 
             clearTimeout(timeoutId);
 
-            if (!response.ok) {
-                throw new Error(`HTTP error! status: ${response.status}`);
-            }
+            if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
 
             const json: ApiResponse = await response.json();
 
@@ -77,19 +78,16 @@ export default function Package() {
             } else {
                 throw new Error(json.message || "Invalid response format");
             }
-        } catch (error) {
+        } catch (error: any) {
             console.error("Error fetching data:", error);
-
-            if (error.name === 'AbortError') {
+            if (error.name === "AbortError") {
                 Alert.alert("⏱️ Timeout", "Request timed out. Please check your connection.");
             } else {
                 Alert.alert("❌ Error", "Failed to load packages. Please try again.");
             }
         } finally {
             setLoading(false);
-            if (isRefresh) {
-                setRefreshing(false);
-            }
+            if (isRefresh) setRefreshing(false);
         }
     }, []);
 
@@ -99,23 +97,29 @@ export default function Package() {
     }, [fetchPacks]);
 
     useEffect(() => {
-        let isMounted = true;
+        isMounted.current = true;
 
         const loadData = async () => {
-            if (isMounted) {
+            if (isMounted.current) {
                 await fetchPacks();
+                const storedResponse = await AsyncStorage.getItem("register_response");
+                if (storedResponse) {
+                    const parsed = JSON.parse(storedResponse);
+                    setCoins(Number(parsed.data.coin_count));
+                }
             }
         };
 
         loadData();
 
         return () => {
-            isMounted = false;
+            isMounted.current = false;
         };
     }, [fetchPacks]);
 
+    // Handle package purchase
     const handlePurchase = async () => {
-        if (purchasing) return; // Prevent double clicks
+        if (purchasing) return;
 
         try {
             setPurchasing(true);
@@ -126,14 +130,7 @@ export default function Package() {
                 return;
             }
 
-            let parsed;
-            try {
-                parsed = JSON.parse(storedResponse);
-            } catch (parseError) {
-                Alert.alert("❌ Error", "Invalid user data. Please login again.");
-                return;
-            }
-
+            const parsed = JSON.parse(storedResponse);
             const token = parsed?.data?.bearer_token;
             if (!token) {
                 Alert.alert("❌ Error", "Authentication token missing. Please re-register.");
@@ -147,42 +144,53 @@ export default function Package() {
             }
 
             const controller = new AbortController();
-            const timeoutId = setTimeout(() => controller.abort(), 15000); // 15 second timeout
+            const timeoutId = setTimeout(() => controller.abort(), 15000);
 
             const response = await axios.post(
                 "https://insta.adinsignia.com/api/purchasecoin",
-                {
-                    product_id: selectedPack.product_id
-                },
+                { product_id: selectedPack.product_id },
                 {
                     headers: {
                         Authorization: `Bearer ${token}`,
                         "Content-Type": "application/json",
-                        "Accept": "application/json",
+                        Accept: "application/json",
                     },
                     timeout: 15000,
                     signal: controller.signal,
                 }
             );
+
             clearTimeout(timeoutId);
 
             if (response.data?.success === "success") {
-                Alert.alert("🎉 Purchase Successful", response.data.message || "Your purchase was completed successfully!");
+                Alert.alert(
+                    "🎉 Purchase Successful",
+                    response.data.message || "Your purchase was completed successfully!"
+                );
 
+                // Update coins if returned from API
+                if (response.data?.data?.coin_count !== undefined) {
+                    setCoins(Number(response.data.data.coin_count));
+
+                    // Also update stored response
+                    parsed.data.coin_count = Number(response.data.data.coin_count);
+                    await AsyncStorage.setItem("register_response", JSON.stringify(parsed));
+                }
+
+                // Refresh packs to get updated coin/giveaway info
+                fetchPacks();
             } else {
-                Alert.alert("⚠️ Purchase Failed", response.data?.message || "Something went wrong with your purchase.");
+                Alert.alert("⚠️ Purchase Failed", response.data?.message || "Something went wrong.");
             }
         } catch (error: any) {
             console.error("❌ Purchase error:", error);
 
-            if (error.code === 'ECONNABORTED' || error.name === 'AbortError') {
+            if (error.code === "ECONNABORTED" || error.name === "AbortError") {
                 Alert.alert("⏱️ Timeout", "Purchase request timed out. Please try again.");
             } else if (error.response) {
-                // Server responded with error status
                 const message = error.response.data?.message || `Server error: ${error.response.status}`;
                 Alert.alert("❌ Server Error", message);
             } else if (error.request) {
-                // Network error
                 Alert.alert("🌐 Network Error", "Please check your internet connection and try again.");
             } else {
                 Alert.alert("❌ Error", "Purchase request failed. Please try again.");
@@ -193,57 +201,52 @@ export default function Package() {
     };
 
     const handleBackHome = useCallback(() => {
-        try {
-            router.replace("/");
-        } catch (error) {
-            console.error("Navigation error:", error);
-        }
+        router.replace("/");
     }, [router]);
 
-    const renderPackageItem = useCallback(({ item }: { item: PackageItem }) => (
-        <TouchableOpacity
-            onPress={() => setSelected(item.id)}
-            style={[
-                styles.card,
-                selected === item.id && styles.selectedCard,
-            ]}
-            activeOpacity={0.8}
-        >
-            {item.label_popular && (
-                <View
-                    style={[
-                        styles.popularBadge,
-                        { backgroundColor: item.label_color || "#8B3A99" },
-                    ]}
-                >
-                    <Text style={styles.popularText}>
-                        {item.label_popular.toUpperCase()}
-                    </Text>
-                </View>
-            )}
+    // Render each package
+    const renderPackageItem = useCallback(
+        ({ item }: { item: PackageItem }) => (
+            <TouchableOpacity
+                onPress={() => setSelected(item.id)}
+                style={[styles.card, selected === item.id && styles.selectedCard]}
+                activeOpacity={0.8}
+            >
+                {item.label_popular && (
+                    <View
+                        style={[
+                            styles.popularBadge,
+                            { backgroundColor: item.label_color || "#8B3A99" },
+                        ]}
+                    >
+                        <Text style={styles.popularText}>
+                            {item.label_popular.toUpperCase()}
+                        </Text>
+                    </View>
+                )}
 
-            <View style={styles.cardContent}>
-                <Image
-                    source={{
-                        uri: item.pkg_image_url,
-                        cache: 'force-cache'
-                    }}
-                    style={styles.image}
-                    defaultSource={require('../assets/images/place-holder.png')}
-                    onError={(error) => console.log('Image load error:', error)}
-                />
-                <View style={styles.info}>
-                    <Text style={styles.packTitle} numberOfLines={2}>
-                        {item.title}
-                    </Text>
-                    <Text style={styles.coinGiveaway}>
-                        {item.coins} COINS - {item.giveaway} GIVEAWAY
-                    </Text>
+                <View style={styles.cardContent}>
+                    <Image
+                        source={{ uri: item.pkg_image_url, cache: "force-cache" }}
+                        style={styles.image}
+                        defaultSource={require("../assets/images/place-holder.png")}
+                        onError={(error) => console.log("Image load error:", error)}
+                    />
+                    <View style={styles.info}>
+                        <Text style={styles.packTitle} numberOfLines={2}>
+                            {item.title}
+                        </Text>
+                        <Text style={styles.coinGiveaway}>
+                            {/* Updated coin count */}
+                            {coins + item.giveaway} COINS - {item.giveaway} GIVEAWAY
+                        </Text>
+                    </View>
+                    <Text style={styles.price}>₹{item.total_price}</Text>
                 </View>
-                <Text style={styles.price}>₹{item.total_price}</Text>
-            </View>
-        </TouchableOpacity>
-    ), [selected]);
+            </TouchableOpacity>
+        ),
+        [selected, coins]
+    );
 
     if (loading) {
         return (
@@ -278,28 +281,28 @@ export default function Package() {
                             activeOpacity={0.7}
                         >
                             <Icon name="home" size={20} color="#333" />
-                            <Text style={styles.homeText}>Home</Text>
+                            <Text style={styles.homeText}>{t("home")}</Text>
                         </TouchableOpacity>
                     </View>
 
                     <View style={styles.header}>
-                        <Text style={styles.mainTitle}>Pick Your Winners</Text>
+                        <Text style={styles.mainTitle}>{t("pick_your_winners")}</Text>
                         <Text style={styles.subtitle}>
-                            Fair, random & instant results every time.
+                            {t("pick_winner_subtitle")}
                         </Text>
-                        <Text style={styles.giveawayText}>GIVEAWAY : 6 COIN</Text>
+                        <Text style={styles.giveawayText}>
+                            {t("giveaway")} : {selected ? packs.find(p => p.id === selected)?.giveaway : 6} {t("coin")}
+                        </Text>
+
                     </View>
 
-                    <Text style={styles.title}>Get Coin Packs</Text>
+                    <Text style={styles.title}>{t("get_coin_pack")}</Text>
 
                     {packs.length === 0 ? (
                         <View style={styles.emptyContainer}>
                             <Icon name="package-outline" size={50} color="#999" />
                             <Text style={styles.emptyText}>No packages available</Text>
-                            <TouchableOpacity
-                                onPress={() => fetchPacks()}
-                                style={styles.retryButton}
-                            >
+                            <TouchableOpacity onPress={() => fetchPacks()} style={styles.retryButton}>
                                 <Text style={styles.retryText}>Retry</Text>
                             </TouchableOpacity>
                         </View>
@@ -324,10 +327,7 @@ export default function Package() {
                     )}
 
                     <TouchableOpacity
-                        style={[
-                            styles.button,
-                            (!selected || purchasing) && styles.buttonDisabled
-                        ]}
+                        style={[styles.button, (!selected || purchasing) && styles.buttonDisabled]}
                         onPress={handlePurchase}
                         disabled={!selected || purchasing}
                         activeOpacity={0.8}
@@ -340,7 +340,7 @@ export default function Package() {
                                 </Text>
                             </View>
                         ) : (
-                            <Text style={styles.buttonText}>Purchase Package</Text>
+                            <Text style={styles.buttonText}>{t("purchase_package")}</Text>
                         )}
                     </TouchableOpacity>
                 </View>
@@ -364,6 +364,9 @@ const styles = StyleSheet.create({
     customHeader: {
         paddingVertical: 10,
         paddingHorizontal: 5,
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "flex-start",
     },
     homeButton: {
         alignItems: "center",
@@ -378,29 +381,32 @@ const styles = StyleSheet.create({
         marginBottom: 20,
     },
     mainTitle: {
-        fontSize: 24,
+        fontSize: 30,
         fontWeight: "bold",
         color: "#333",
         textAlign: "center",
     },
     subtitle: {
-        fontSize: 14,
+        fontSize: 18,
         color: "#666",
         textAlign: "center",
         marginTop: 5,
     },
     giveawayText: {
-        fontSize: 16,
-        fontWeight: "bold",
-        color: "#8B3A99",
-        marginTop: 10,
-        textAlign: "center",
-    },
-    title: {
         fontSize: 20,
         fontWeight: "bold",
+        color: "#8e429bff",
+        marginTop: 10,
+        textAlign: "center",
+        backgroundColor: "#fff",
+        borderRadius: 5,
+        padding: 5
+    },
+    title: {
+        fontSize: 30,
+        fontWeight: "bold",
         marginBottom: 15,
-        color: "#333",
+        color: "#7e1191ff",
         textAlign: "center",
     },
     loadingText: {
@@ -471,6 +477,7 @@ const styles = StyleSheet.create({
         height: 50,
         borderRadius: 25,
         marginRight: 15,
+        resizeMode: 'cover',
     },
     info: {
         flex: 1,
@@ -508,7 +515,7 @@ const styles = StyleSheet.create({
     },
     buttonText: {
         color: "#fff",
-        fontSize: 16,
+        fontSize: 20,
         fontWeight: "bold",
     },
 });

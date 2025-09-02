@@ -8,15 +8,19 @@ import axios from "axios";
 import * as Application from "expo-application";
 import * as Clipboard from "expo-clipboard";
 import React, { JSX, useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   ActivityIndicator,
   Alert,
   Dimensions,
+  Image,
+  KeyboardAvoidingView,
   Platform,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
-  View,
+  View
 } from "react-native";
 
 const { width: screenWidth } = Dimensions.get("window");
@@ -55,6 +59,7 @@ export default function Giveaway(): JSX.Element {
   const [coins, setCoins] = useState<number>(0);
   const [token, setToken] = useState<string | null>(null);
   const navigation = useNavigation();
+  const { t } = useTranslation();
 
   // ✅ Mounted ref to prevent state updates on unmounted component
   const isMounted = useRef(true);
@@ -173,60 +178,122 @@ export default function Giveaway(): JSX.Element {
   const isWeb = Platform.OS === "web";
   const containerMaxWidth = isWeb ? Math.min(screenWidth * 0.9, 500) : "100%";
 
+
   return (
+
     <GradientScreen>
-      <Header title="MENU" coins={coins} />
-
-      <View style={styles.mainContainer}>
-        <View
-          style={[
-            styles.contentCard,
-            {
-              maxWidth: containerMaxWidth,
-              alignSelf: "center",
-              width: "100%",
-            },
-          ]}
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+        keyboardVerticalOffset={Platform.OS === "ios" ? 80 : 0} // Header की height के हिसाब से adjust करो
+      >
+        <ScrollView
+          contentContainerStyle={{ flexGrow: 1 }}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
         >
-          <Text style={styles.title}>Paste your Instagram post link</Text>
+          <Header title="MENU" coins={coins} />
 
-          <View style={styles.inputContainer}>
-            <TextInput
-              placeholder="https://www.instagram.com/..."
-              value={link}
-              onChangeText={setLink}
-              autoCapitalize="none"
-              autoCorrect={false}
-              style={styles.textInput}
-            />
-            <PrimaryButton
-              title="Paste"
-              onPress={handlePaste}
-              style={styles.pasteButton}
-              textStyle={styles.pasteButtonText}
-            />
+          <View style={styles.container}>
+            <View style={styles.winnersWrapper}>
+              {/* Second Winner */}
+              <View style={[styles.winnerBox, styles.secondWinner]}>
+                <Image source={require("../assets/images/u2.jpg")} style={[styles.avatar, styles.secondAvatar]} />
+                <View style={[styles.messageBox, styles.secondMessageBox]}>
+                  <View style={[styles.badge, { backgroundColor: "#C0C0C0" }]}>
+                    <Text style={styles.badgeText}>2</Text>
+                  </View>
+                  <View style={styles.linesContainer}>
+                    <View style={[styles.line, styles.longLine]} />
+                    <View style={[styles.line, styles.shortLine]} />
+                  </View>
+                </View>
+              </View>
+
+              {/* First Winner */}
+              <View style={[styles.winnerBox, styles.firstWinner]}>
+                <Image source={require("../assets/images/u1.jpg")} style={[styles.avatar, styles.firstAvatar]} />
+                <View style={[styles.messageBox, styles.firstMessageBox]}>
+                  <View style={[styles.badge, { backgroundColor: "#FFD700" }]}>
+                    <Text style={styles.badgeText}>1</Text>
+                  </View>
+                  <View style={styles.linesContainer}>
+                    <View style={[styles.line, styles.longLine]} />
+                    <View style={[styles.line, styles.shortLine]} />
+                  </View>
+                </View>
+              </View>
+
+              {/* Third Winner */}
+              <View style={[styles.winnerBox, styles.thirdWinner]}>
+                <Image source={require("../assets/images/u3.jpg")} style={[styles.avatar, styles.thirdAvatar]} />
+                <View style={[styles.messageBox, styles.thirdMessageBox]}>
+                  <View style={[styles.badge, { backgroundColor: "#CD7F32" }]}>
+                    <Text style={styles.badgeText}>3</Text>
+                  </View>
+                  <View style={styles.linesContainer}>
+                    <View style={[styles.line, styles.longLine]} />
+                    <View style={[styles.line, styles.shortLine]} />
+                  </View>
+                </View>
+              </View>
+            </View>
           </View>
 
-          {loading ? (
-            <ActivityIndicator
-              size="large"
-              color={colors.purple}
-              style={{ marginTop: 20 }}
-            />
-          ) : (
-            <PrimaryButton
-              title="NEXT STEP"
-              onPress={startGiveaway}
-              style={styles.nextButton}
-              disabled={!link}
-            />
-          )}
+          <View style={styles.mainContainer}>
+            <View
+              style={[
+                styles.contentCard,
+                {
+                  maxWidth: containerMaxWidth,
+                  alignSelf: "center",
+                  width: "100%",
+                },
+              ]}
+            >
+              <Text style={styles.main_title}>{t("main_title")}</Text>
+              <Text style={styles.title}>{t("past_post_link")}</Text>
 
-          <Text style={styles.disclaimerText}>
-            You won't be charged until you start the giveaway in the next step.
-          </Text>
-        </View>
-      </View>
+              <View style={styles.inputContainer}>
+                <TextInput
+                  placeholder="https://www.instagram.com/..."
+                  placeholderTextColor="#888"
+                  value={link}
+                  onChangeText={setLink}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  style={styles.textInput}
+                />
+                <PrimaryButton
+                  title={t("paste")}
+                  onPress={handlePaste}
+                  style={styles.pasteButton}
+                  textStyle={styles.pasteButtonText}
+                />
+              </View>
+
+              {loading ? (
+                <ActivityIndicator
+                  size="large"
+                  color={colors.purple}
+                  style={{ marginTop: 20 }}
+                />
+              ) : (
+                <PrimaryButton
+                  title={t("next_step")}
+                  onPress={startGiveaway}
+                  style={styles.nextButton}
+                  disabled={!link}
+                />
+              )}
+
+              <Text style={styles.disclaimerText}>
+                {t("small_text_home")}
+              </Text>
+            </View>
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
     </GradientScreen>
   );
 }
@@ -239,20 +306,27 @@ const styles = StyleSheet.create({
     paddingVertical: 20,
   },
   contentCard: {
-    backgroundColor: colors.white,
+    // backgroundColor: colors.white,
     borderRadius: radius.xl,
     padding: Platform.OS === "web" ? 24 : 16,
     marginBottom: 22,
-    ...(Platform.OS === "web"
-      ? { boxShadow: "0 4px 20px rgba(0,0,0,0.1)" }
-      : { elevation: 4 }),
+    // ...(Platform.OS === "web"
+    //   ? { boxShadow: "0 4px 20px rgba(0,0,0,0.1)" }
+    //   : { elevation: 4 }),
   },
-  title: {
+  main_title: {
     fontWeight: "900",
-    fontSize: Platform.OS === "web" ? 20 : 15,
+    fontSize: Platform.OS === "web" ? 30 : 50,
     marginBottom: 16,
     textAlign: "left",
     color: "#8b3a99",
+  },
+  title: {
+    fontWeight: "400",
+    fontSize: Platform.OS === "web" ? 20 : 18,
+    marginBottom: 16,
+    textAlign: "left",
+    color: "#560a62ff",
   },
   inputContainer: {
     flexDirection: "row",
@@ -261,15 +335,132 @@ const styles = StyleSheet.create({
   },
   textInput: {
     flex: 1,
-    backgroundColor: "#F7F7F7",
-    borderRadius: radius.pill,
+    // backgroundColor: "#d4a0ddff",
+    borderRadius: radius.md,
     paddingHorizontal: 14,
     height: 48,
+    borderColor: "#F7F7F7",
+    borderWidth: 2,
     fontSize: 14,
+  },
+  container: {
+    paddingVertical: 20,
+    paddingHorizontal: 16,
+    alignItems: "center",
+  },
+  winnersWrapper: {
+    width: 320,
+    height: 200,
+    position: "relative",
+    marginBottom: 20,
+  },
+  winnerBox: {
+    position: "absolute",
+    alignItems: "center",
+  },
+  firstWinner: {
+    top: 0,
+    left: "50%",
+    marginLeft: -60,
+    zIndex: 3,
+  },
+  secondWinner: {
+    top: 120,
+    left: 20,
+    zIndex: 2,
+  },
+  thirdWinner: {
+    top: 180,
+    right: 90,
+    zIndex: 2,
+  },
+  messageBox: {
+    backgroundColor: "#fff",
+    borderRadius: 20,
+    height: 35,
+    paddingHorizontal: 12,
+    paddingRight: 15,
+    justifyContent: "center",
+    position: "absolute",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  firstMessageBox: {
+    width: 120,
+    left: 50,
+    top: -3,
+  },
+  secondMessageBox: {
+    width: 110,
+    left: 50,
+    top: -3,
+  },
+  thirdMessageBox: {
+    width: 100,
+    left: 40,
+    top: -1,
+  },
+  badge: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    justifyContent: "center",
+    alignItems: "center",
+    position: "absolute",
+    left: 5,
+    top: 5.5,
+  },
+  linesContainer: {
+    marginLeft: 20,
+    justifyContent: "center",
+  },
+  line: {
+    backgroundColor: "#E6E6FA",
+    marginVertical: 1.5,
+    borderRadius: 2,
+  },
+  longLine: {
+    width: 60,
+    height: 4,
+  },
+  shortLine: {
+    width: 40,
+    height: 4,
+  },
+  badgeText: {
+    color: "#fff",
+    fontWeight: "bold",
+    fontSize: 14,
+  },
+  avatar: {
+    borderRadius: 25,
+    borderWidth: 3,
+    borderColor: "#fff",
+  },
+  firstAvatar: {
+    width: 90,
+    height: 90,
+    borderRadius: 50,
+  },
+  secondAvatar: {
+    width: 80,
+    height: 80,
+    borderRadius: 50,
+  },
+  thirdAvatar: {
+    width: 70,
+    height: 70,
+    borderRadius: 50,
   },
   pasteButton: {
     paddingHorizontal: 16,
-    paddingVertical: 4,
+    paddingVertical: 6,
+    borderRadius: radius.pill,
     minWidth: 70,
     height: 40,
   },
@@ -279,6 +470,7 @@ const styles = StyleSheet.create({
   },
   nextButton: {
     marginTop: 20,
+    borderRadius: radius.pill,
   },
   disclaimerText: {
     marginTop: 12,
@@ -286,4 +478,36 @@ const styles = StyleSheet.create({
     color: "#666",
     fontSize: 13,
   },
+  winnersContainer: {
+    flexDirection: "row",
+    justifyContent: "space-around",
+    alignItems: "center",
+    marginBottom: 20,
+  },
+  winnerItem: {
+    position: "relative",
+    alignItems: "center",
+  },
+  winnerImage: {
+    width: 70,
+    height: 70,
+    borderRadius: 35,
+    resizeMode: "cover",
+  },
+  rankBadge: {
+    position: "absolute",
+    top: -5,
+    right: -5,
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  rankText: {
+    color: "#fff",
+    fontWeight: "bold",
+    fontSize: 12,
+  },
+
 });

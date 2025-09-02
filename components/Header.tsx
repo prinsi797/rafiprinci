@@ -1,5 +1,6 @@
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
+import { useTranslation } from "react-i18next";
 import { Text, TouchableOpacity, View } from "react-native";
 
 export default function Header({
@@ -10,7 +11,7 @@ export default function Header({
     showBack?: boolean;
 }) {
     const router = useRouter();
-
+    const { t } = useTranslation();
     return (
         <View
             style={{
@@ -26,7 +27,7 @@ export default function Header({
                     onPress={() => router.push("/")}
                 >
                     <Ionicons name="arrow-back" size={28} color="#333" />
-                    <Text style={{ fontSize: 10 }}>Back</Text>
+                    <Text style={{ fontSize: 10 }}>{t("back")}</Text>
                 </TouchableOpacity>
             ) : (
                 <TouchableOpacity
@@ -34,7 +35,7 @@ export default function Header({
                     onPress={() => router.push("/support")}
                 >
                     <Ionicons name="menu" size={28} color="#333" />
-                    <Text style={{ fontSize: 10 }}>Menu</Text>
+                    <Text style={{ fontSize: 10 }}>{t("menu")}</Text>
                 </TouchableOpacity>
             )}
 

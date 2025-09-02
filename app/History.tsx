@@ -2,6 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
     FlatList,
     Image,
@@ -24,6 +25,7 @@ const safeJSONParse = (value: string | null) => {
 export default function History() {
     const [historyData, setHistoryData] = useState<any[]>([]);
     const router = useRouter();
+    const { t } = useTranslation();
 
     useEffect(() => {
         const fetchHistory = async () => {
@@ -103,7 +105,7 @@ export default function History() {
                 >
                     <Ionicons name="arrow-back" size={24} color="black" />
                 </TouchableOpacity>
-                <Text style={styles.title}>Giveaway History</Text>
+                <Text style={styles.title}>{t("giveaway_history")}</Text>
                 <View style={{ width: 24 }} />
             </View>
 

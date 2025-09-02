@@ -1,9 +1,8 @@
-import { Image } from "expo-image";
+import { Image } from "expo-image"; // expo-image for better GIF handling
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 
-// ✅ Safe JSON parse helper
 function safeJSONParse<T>(value: string | undefined, fallback: T): T {
     try {
         return value ? (JSON.parse(value) as T) : fallback;
@@ -22,53 +21,48 @@ const GiveawayStart = () => {
         countdownTime ? Number(countdownTime) || 5 : 5
     );
     const [countdownComplete, setCountdownComplete] = useState(false);
-    const [showWinner, setShowWinner] = useState(false);
     const [parsedWinners, setParsedWinners] = useState<any[]>([]);
+    const [gifLoaded, setGifLoaded] = useState(true);
 
     const timers = useRef<NodeJS.Timeout[]>([]);
 
+    // Parse winners once
     useEffect(() => {
-        // ✅ Parse winners data safely
-        const winners = safeJSONParse<any[]>(winnersData as string, []);
-        setParsedWinners(winners);
+        setParsedWinners(safeJSONParse<any[]>(winnersData as string, []));
+    }, [winnersData]);
 
+    // Countdown
+    useEffect(() => {
         if (seconds > 0) {
             const interval = setInterval(() => {
                 setSeconds((prev) => {
                     if (prev <= 1) {
                         clearInterval(interval);
                         setCountdownComplete(true);
-
-                        // Winner show after 1s
-                        timers.current.push(
-                            setTimeout(() => {
-                                setShowWinner(true);
-
-                                // Redirect after 2s
-                                timers.current.push(
-                                    setTimeout(() => {
-                                        router.replace({
-                                            pathname: "/Winner",
-                                            params: {
-                                                winnersData: JSON.stringify(winners),
-                                                postData,
-                                                comments,
-                                            },
-                                        });
-                                    }, 2000)
-                                );
-                            }, 1000)
-                        );
+                        return 0;
                     }
                     return prev - 1;
                 });
             }, 1000);
-
             return () => clearInterval(interval);
         }
-    }, []);
+    }, [seconds]);
 
-    // ✅ Cleanup timers on unmount
+    // Navigate when complete
+    useEffect(() => {
+        if (countdownComplete) {
+            router.replace({
+                pathname: "/Winner",
+                params: {
+                    winnersData: JSON.stringify(parsedWinners),
+                    postData,
+                    comments,
+                },
+            });
+        }
+    }, [countdownComplete, parsedWinners, postData, comments]);
+
+    // Cleanup
     useEffect(() => {
         return () => {
             timers.current.forEach((t) => clearTimeout(t));
@@ -77,47 +71,26 @@ const GiveawayStart = () => {
 
     return (
         <View style={styles.container}>
-            {/* Countdown Screen */}
             {!countdownComplete && (
                 <View style={styles.centerContent}>
+                    {gifLoaded ? (
+                        <Image
+                            source={require("../assets/images/Gift.gif")}
+                            style={styles.gif}
+                            contentFit="contain"
+                            onError={(error) => {
+                                console.warn("GIF loading error:", error);
+                                setGifLoaded(false);
+                            }}
+                        />
+                    ) : (
+                        <View style={styles.placeholderGif}>
+                            <Text style={styles.giftEmoji}>🎁</Text>
+                        </View>
+                    )}
+
+                    <Text style={styles.subText}>Giveaway Starts In</Text>
                     <Text style={styles.countdownText}>{seconds}</Text>
-                    <Text style={styles.subText}>Seconds Remaining...</Text>
-                </View>
-            )}
-
-            {/* Winner Animation Screen */}
-            {countdownComplete && !showWinner && (
-                <View style={styles.centerContent}>
-                    <Text style={styles.title}>🎉 Picking Winners...</Text>
-                    <Image
-                        source={require("../assets/images/Gift.gif")} // ✅ Make sure file exists
-                        style={{ width: 120, height: 120, marginVertical: 20 }}
-                    />
-                </View>
-            )}
-
-            {/* Winner Display Screen */}
-            {showWinner && parsedWinners.length > 0 && (
-                <View style={styles.centerContent}>
-                    <Text style={styles.title}>🏆 Congratulations!</Text>
-                    <Text style={styles.winnerName}>
-                        {parsedWinners[0]?.username || "Winner"}
-                    </Text>
-                    <TouchableOpacity
-                        style={styles.button}
-                        onPress={() =>
-                            router.replace({
-                                pathname: "/giveaway/Result",
-                                params: {
-                                    winnersData: JSON.stringify(parsedWinners),
-                                    postData,
-                                    comments,
-                                },
-                            })
-                        }
-                    >
-                        <Text style={styles.buttonText}>View Results</Text>
-                    </TouchableOpacity>
                 </View>
             )}
         </View>
@@ -137,37 +110,31 @@ const styles = StyleSheet.create({
         alignItems: "center",
         justifyContent: "center",
     },
+    gif: {
+        width: 150,
+        height: 150,
+        marginBottom: 20,
+    },
+    placeholderGif: {
+        width: 150,
+        height: 150,
+        alignItems: "center",
+        justifyContent: "center",
+        backgroundColor: "#f0f0f0",
+        borderRadius: 75,
+        marginBottom: 20,
+    },
+    giftEmoji: {
+        fontSize: 50,
+    },
     countdownText: {
         fontSize: 80,
         fontWeight: "bold",
-        color: "#ff6347",
+        color: "#560a62ff",
     },
     subText: {
         fontSize: 20,
-        marginTop: 10,
-        color: "#555",
-    },
-    title: {
-        fontSize: 28,
-        fontWeight: "bold",
-        marginBottom: 20,
-        color: "#333",
-    },
-    winnerName: {
-        fontSize: 32,
-        fontWeight: "bold",
-        color: "#ff6347",
-        marginVertical: 20,
-    },
-    button: {
-        backgroundColor: "#ff6347",
-        paddingVertical: 12,
-        paddingHorizontal: 24,
-        borderRadius: 10,
-    },
-    buttonText: {
-        color: "#fff",
-        fontSize: 18,
-        fontWeight: "bold",
+        marginBottom: 5,
+        color: "#8b3a99",
     },
 });

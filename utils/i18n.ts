@@ -1,0 +1,33 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import i18n from "i18next";
+import { initReactI18next } from "react-i18next";
+import * as Localization from "react-native-localize";
+
+import en from "../locales/en.json";
+import hi from "../locales/hi.json";
+import ru from "../locales/ru.json";
+
+const initI18n = async () => {
+    const savedLang = await AsyncStorage.getItem("appLanguage");
+    const defaultLang = savedLang || Localization.getLocales()[0].languageCode || "en";
+
+    await i18n
+        .use(initReactI18next)
+        .init({
+            compatibilityJSON: "v3",
+            lng: defaultLang,
+            fallbackLng: "en",
+            resources: {
+                en: { translation: en },
+                hi: { translation: hi },
+                ru: { translation: ru },
+            },
+            interpolation: {
+                escapeValue: false,
+            },
+        });
+};
+
+initI18n();
+
+export default i18n;

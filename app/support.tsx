@@ -1,6 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import React, { JSX, memo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
     Modal,
     Pressable,
@@ -34,6 +35,7 @@ const Row = memo(({ icon, label, onPress }: RowProps): JSX.Element => (
 export default function Support(): JSX.Element {
     const [showGiveaway, setShowGiveaway] = useState(false);
     const router = useRouter();
+    const { t } = useTranslation();
 
     return (
         <>
@@ -48,32 +50,33 @@ export default function Support(): JSX.Element {
                         {/* Demo Box */}
                         <View style={styles.demoBox}>
                             <Ionicons name="play-circle" size={56} color={colors.textLight} />
-                            <Text style={styles.demoText}>Play demo</Text>
+                            <Text style={styles.demoText}>{t("play_demo")}</Text>
                         </View>
 
                         {/* Support Section */}
-                        <Text style={styles.sectionTitle}>SUPPORT</Text>
-                        <Row icon="help-circle" label="How to Giveaway?" onPress={() => setShowGiveaway(true)} />
-                        <Row icon="chatbubbles-outline" label="Help" />
-                        <Row icon="star" label="Rate Us On Google Play" />
-                        <Row icon="share-social-outline" label="Share App" />
+                        <Text style={styles.sectionTitle}>{t("support")}</Text>
+                        <Row icon="help-circle" label={t("how_to_giveaway")} onPress={() => setShowGiveaway(true)} />
+                        <Row icon="chatbubbles-outline" label={t("help")} />
+                        <Row icon="star" label={t("rate_us")} />
+                        <Row icon="share-social-outline" label={t("share_app")} />
 
                         {/* History Section */}
-                        <Text style={styles.sectionTitle}>HISTORY</Text>
-                        {/* <Row icon="time-outline" label="Giveaway History" onPress={() => router.push("/History")} /> */}
+                        <Text style={styles.sectionTitle}>{t("history")}</Text>
+                        <Row icon="time-outline" label={t("giveaway_history")} onPress={() => router.push("/History")} />
 
                         {/* Preferences Section */}
-                        <Text style={styles.sectionTitle}>PREFERENCES</Text>
-                        <Row icon="globe-outline" label="Change Language" />
+                        <Text style={styles.sectionTitle}>{t("preferences")}</Text>
+                        <Row icon="globe-outline" label={t("change_language")} onPress={() => router.push("/ChangeLanguage")} />
+                        {/* <Row icon="globe-outline" label="Change Language" /> */}
 
                         {/* Premium Section */}
-                        <Text style={styles.sectionTitle}>PREMIUM</Text>
-                        <Row icon="card-outline" label="Get Coins" />
+                        <Text style={styles.sectionTitle}>{t("premium")}</Text>
+                        <Row icon="globe-outline" label={t("get_coins")} onPress={() => router.push("/Packages")} />
 
                         {/* Terms Section */}
-                        <Text style={styles.sectionTitle}>TERMS AND AGREEMENT</Text>
-                        <Row icon="document-text-outline" label="Privacy Policy" />
-                        <Row icon="document-lock-outline" label="Terms & Condition" />
+                        <Text style={styles.sectionTitle}>{t("terms_conditions")}</Text>
+                        <Row icon="document-text-outline" label={t("privacy_policy")} />
+                        <Row icon="document-lock-outline" label={t("terms_conditions")} />
                     </View>
                 </ScrollView>
             </GradientScreen>
@@ -88,20 +91,20 @@ export default function Support(): JSX.Element {
                         <Ionicons name="close" size={28} />
                     </TouchableOpacity>
 
-                    <Text style={styles.modalTitle}>How to Giveaway?</Text>
+                    <Text style={styles.modalTitle}>{t("how_to_giveaway")}</Text>
 
                     {/* Demo again */}
                     <View style={styles.demoBox}>
                         <Ionicons name="play-circle" size={56} color={colors.textLight} />
-                        <Text style={styles.demoText}>Play demo</Text>
+                        <Text style={styles.demoText}>{t("play_demo")}</Text>
                     </View>
 
                     {/* Steps */}
                     {[
-                        { title: "First Step", desc: "Open Instagram and find post." },
-                        { title: "Second Step", desc: "Click 3 buttons at the upper right side." },
-                        { title: "Third Step", desc: "Copy link." },
-                        { title: "Fourth Step", desc: "Open this app again and paste the link." },
+                        { title: t("first_step"), desc: t("first_step_desc") },
+                        { title: t("second_step"), desc: t("second_step_desc") },
+                        { title: t("third_step"), desc: t("third_step_desc") },
+                        { title: t("fourth_step"), desc: t("fourth_step_desc") },
                     ].map((step, idx) => (
                         <View key={idx} style={styles.stepBox}>
                             <Text style={styles.stepTitle}>{step.title}</Text>

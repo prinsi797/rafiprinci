@@ -1,7 +1,7 @@
-// app/Winner.tsx (or your route file)
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useRouter } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
     ActivityIndicator,
     Alert,
@@ -56,7 +56,7 @@ export default function PickWinner() {
     const listRef = useRef<FlatList<Commenter>>(null);
     const scrollIntervalRef = useRef<NodeJS.Timer | null>(null);
     const stopTimerRef = useRef<NodeJS.Timeout | null>(null);
-
+    const { t } = useTranslation();
     // Load stored data safely
     useEffect(() => {
         let mounted = true;
