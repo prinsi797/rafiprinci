@@ -1,13 +1,10 @@
+import { Ionicons as Icon } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-// import RecordScreen from "react-native-record-screen"; // disabled for dev-client stability
-
 import { Picker } from "@react-native-picker/picker";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import axios from "axios";
 import * as Application from "expo-application";
 import { useRouter } from "expo-router";
-
-import { Ionicons as Icon } from "@expo/vector-icons";
 import { useState } from "react";
 import {
     ActivityIndicator,
@@ -189,7 +186,6 @@ export default function GiveawayRules() {
                     </View>
                 </View>
 
-                {/* Options */}
                 <View style={{ marginTop: 20 }}>
                     {/* Screen Record */}
                     <View style={styles.optionRow}>
@@ -212,7 +208,6 @@ export default function GiveawayRules() {
                         onChangeText={setGiveawayTitle}
                     />
 
-                    {/* Winners */}
                     <Text style={styles.label}>Winners</Text>
                     <View style={styles.dropdownContainer} >
                         <Picker
@@ -228,7 +223,7 @@ export default function GiveawayRules() {
                             <Picker.Item label="5" value="5" color="#000" />
                         </Picker>
                     </View>
-                    {/* Alternate Winners */}
+
                     <Text style={styles.label}>Alternate Winners</Text>
                     <View style={styles.dropdownContainer}>
                         <Picker selectedValue={altWinner} onValueChange={(itemValue) => setAltWinner(itemValue)} style={styles.picker}>
@@ -241,41 +236,43 @@ export default function GiveawayRules() {
                         </Picker>
                     </View>
 
-                    {/* Participation */}
                     <View style={styles.optionRow}>
                         <Text style={styles.optionLabel}>Participation</Text>
                         <Switch value={participation} onValueChange={(val) => setParticipation(val)} />
                     </View>
 
-                    {/* Keyword */}
                     <Text style={styles.label}>Keyword (Optional)</Text>
                     <TextInput placeholder="Add keyword" style={styles.input} value={keyword} onChangeText={setKeyword} placeholderTextColor="#888" />
 
-                    {/* Countdown */}
                     <Text style={styles.label}>Countdown</Text>
                     <View style={styles.counterBox}>
-                        <TouchableOpacity style={styles.counterButton} onPress={() => setCountdown(Math.max(1, countdown - 1))}>
+                        <TouchableOpacity
+                            style={styles.counterButton}
+                            onPress={() => setCountdown(Math.max(3, countdown - 2))}
+                        >
                             <Text style={styles.counterText}>-</Text>
                         </TouchableOpacity>
+
                         <TextInput
                             style={styles.counterInput}
                             keyboardType="numeric"
                             value={countdown.toString()}
                             onChangeText={(val) => {
-                                const num = parseInt(val) || 0;
+                                let num = parseInt(val) || 3;
+                                if (num < 3) num = 3;
                                 setCountdown(num);
                             }}
                         />
-                        <TouchableOpacity style={styles.counterButton} onPress={() => setCountdown(countdown + 1)}>
+
+                        <TouchableOpacity
+                            style={styles.counterButton}
+                            onPress={() => setCountdown(countdown + 2)}
+                        >
                             <Text style={styles.counterText}>+</Text>
                         </TouchableOpacity>
                     </View>
                 </View>
 
-                {/* Button */}
-                {/* <TouchableOpacity style={styles.button} onPress={startGiveawayHandler} disabled={starting}>
-                    <Text style={styles.buttonText}>{starting ? `Starting in ${countdown}...` : "START GIVEAWAY"}</Text>
-                </TouchableOpacity> */}
                 <TouchableOpacity
                     style={styles.button}
                     onPress={startGiveawayHandler}

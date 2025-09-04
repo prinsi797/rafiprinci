@@ -3,11 +3,11 @@ import Header from "@/components/Header";
 import PrimaryButton from "@/components/PrimaryButton";
 import { colors } from "@/utils/theme";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { useNavigation } from "@react-navigation/native";
+import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import axios from "axios";
 import * as Application from "expo-application";
 import * as Clipboard from "expo-clipboard";
-import React, { JSX, useEffect, useRef, useState } from "react";
+import React, { JSX, useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   ActivityIndicator,
@@ -31,7 +31,6 @@ const radius = {
   xl: 20,
   pill: 999,
 };
-
 async function getDeviceIdSafe(): Promise<string> {
   try {
     if (Platform.OS === "android") {
@@ -52,7 +51,6 @@ async function getDeviceIdSafe(): Promise<string> {
       .substr(2, 9)}`;
   }
 }
-
 export default function Giveaway(): JSX.Element {
   const [link, setLink] = useState<string>("");
   const [loading, setLoading] = useState(false);
@@ -61,7 +59,6 @@ export default function Giveaway(): JSX.Element {
   const navigation = useNavigation();
   const { t } = useTranslation();
 
-  // ✅ Mounted ref to prevent state updates on unmounted component
   const isMounted = useRef(true);
   useEffect(() => {
     return () => {
@@ -69,41 +66,47 @@ export default function Giveaway(): JSX.Element {
     };
   }, []);
 
-  const registerUser = async (): Promise<boolean> => {
-    try {
-      const deviceId = await getDeviceIdSafe();
-      const res = await axios.post(
-        "https://insta.adinsignia.com/api/register",
-        { device_id: deviceId }
-      );
+  useFocusEffect(
+    useCallback(() => {
+      const initRegister = async () => {
+        try {
+          const deviceId = await getDeviceIdSafe();
+          const res = await axios.post(
+            "https://insta.adinsignia.com/api/register",
+            { device_id: deviceId }
+          );
+          console.log("📌 Auto Register Response:", res.data);
 
-      if (res?.data?.success === "success" && isMounted.current) {
-        const fullResponse = res.data;
-        setToken(fullResponse.data.bearer_token);
-        setCoins(Number(fullResponse.data.coin_count));
-        await AsyncStorage.setItem(
-          "register_response",
-          JSON.stringify(fullResponse)
-        );
-        return true;
-      }
+          if (res?.data?.success === "success" && isMounted.current) {
+            const fullResponse = res.data;
+            setToken(fullResponse.data.bearer_token);
+            setCoins(Number(fullResponse.data.coin_count));
+            await AsyncStorage.setItem(
+              "register_response",
+              JSON.stringify(fullResponse)
+            );
+          }
+        } catch (err) {
+          console.log("❌ Auto register failed:", err);
+        }
+      };
 
-      return false;
-    } catch (err) {
-      console.log("❌ Register API failed:", err);
-      return false;
-    }
-  };
+      initRegister();
+    }, [])
+  );
 
   const startGiveaway = async () => {
     try {
       setLoading(true);
-      const registered = await registerUser();
-      if (!registered) {
+
+      const saved = await AsyncStorage.getItem("register_response");
+      if (!saved) {
         setLoading(false);
-        Alert.alert("Error", "Register failed!");
+        Alert.alert("Error", "User not registered");
         return;
       }
+      const parsed = JSON.parse(saved);
+      setToken(parsed.data.bearer_token);
 
       const res = await axios.post(
         "https://instagram.adinsignia.com/new-instagram.php",
@@ -112,22 +115,19 @@ export default function Giveaway(): JSX.Element {
           maxComments: 100,
         }
       );
-
       if (!isMounted.current) return;
       setLoading(false);
-
       if (res.data?.success === "success") {
         const comments = res.data?.data?.comments || [];
         const postData = res.data?.data?.post || {};
-
+        // Save giveaway data
         try {
           const storedData = await AsyncStorage.getItem("giveawayData");
-          let parsed = storedData ? JSON.parse(storedData) : [];
+          let parsedData = storedData ? JSON.parse(storedData) : [];
 
-          if (!Array.isArray(parsed)) {
-            parsed = [parsed];
+          if (!Array.isArray(parsedData)) {
+            parsedData = [parsedData];
           }
-
           const newGiveaway = {
             id: Date.now(),
             postUrl: link,
@@ -136,25 +136,19 @@ export default function Giveaway(): JSX.Element {
             token,
             fullResponse: res.data,
           };
-          parsed.unshift(newGiveaway);
-
+          parsedData.unshift(newGiveaway);
           await AsyncStorage.setItem(
             "giveawayData",
-            JSON.stringify(parsed)
+            JSON.stringify(parsedData)
           );
         } catch (storageErr) {
           console.log("❌ Error saving data:", storageErr);
         }
-
         navigation.navigate("GiveawayRules", {
           data: { ...res.data, post_url: link },
           comments,
           token,
         } as any);
-        // console.log("✅ Giveaway data saved successfully", {
-        //   commentsCount: comments.length,
-        //   postData,
-        // });
       } else {
         Alert.alert("Error", res.data?.message || "Unknown error");
       }
@@ -177,10 +171,7 @@ export default function Giveaway(): JSX.Element {
 
   const isWeb = Platform.OS === "web";
   const containerMaxWidth = isWeb ? Math.min(screenWidth * 0.9, 500) : "100%";
-
-
   return (
-
     <GradientScreen>
       <KeyboardAvoidingView
         style={{ flex: 1 }}
@@ -193,10 +184,9 @@ export default function Giveaway(): JSX.Element {
           showsVerticalScrollIndicator={false}
         >
           <Header title="MENU" coins={coins} />
-
           <View style={styles.container}>
             <View style={styles.winnersWrapper}>
-              {/* Second Winner */}
+
               <View style={[styles.winnerBox, styles.secondWinner]}>
                 <Image source={require("../assets/images/u2.jpg")} style={[styles.avatar, styles.secondAvatar]} />
                 <View style={[styles.messageBox, styles.secondMessageBox]}>
@@ -210,7 +200,6 @@ export default function Giveaway(): JSX.Element {
                 </View>
               </View>
 
-              {/* First Winner */}
               <View style={[styles.winnerBox, styles.firstWinner]}>
                 <Image source={require("../assets/images/u1.jpg")} style={[styles.avatar, styles.firstAvatar]} />
                 <View style={[styles.messageBox, styles.firstMessageBox]}>
@@ -224,7 +213,6 @@ export default function Giveaway(): JSX.Element {
                 </View>
               </View>
 
-              {/* Third Winner */}
               <View style={[styles.winnerBox, styles.thirdWinner]}>
                 <Image source={require("../assets/images/u3.jpg")} style={[styles.avatar, styles.thirdAvatar]} />
                 <View style={[styles.messageBox, styles.thirdMessageBox]}>
@@ -286,18 +274,17 @@ export default function Giveaway(): JSX.Element {
                   disabled={!link}
                 />
               )}
-
               <Text style={styles.disclaimerText}>
                 {t("small_text_home")}
               </Text>
             </View>
           </View>
+
         </ScrollView>
       </KeyboardAvoidingView>
     </GradientScreen>
   );
 }
-
 const styles = StyleSheet.create({
   mainContainer: {
     flex: 1,
@@ -306,24 +293,20 @@ const styles = StyleSheet.create({
     paddingVertical: 20,
   },
   contentCard: {
-    // backgroundColor: colors.white,
     borderRadius: radius.xl,
     padding: Platform.OS === "web" ? 24 : 16,
     marginBottom: 22,
-    // ...(Platform.OS === "web"
-    //   ? { boxShadow: "0 4px 20px rgba(0,0,0,0.1)" }
-    //   : { elevation: 4 }),
   },
   main_title: {
     fontWeight: "900",
-    fontSize: Platform.OS === "web" ? 30 : 50,
+    fontSize: Platform.OS === "web" ? 30 : 40,
     marginBottom: 16,
     textAlign: "left",
     color: "#8b3a99",
   },
   title: {
     fontWeight: "400",
-    fontSize: Platform.OS === "web" ? 20 : 18,
+    fontSize: Platform.OS === "web" ? 20 : 15,
     marginBottom: 16,
     textAlign: "left",
     color: "#560a62ff",
@@ -335,7 +318,6 @@ const styles = StyleSheet.create({
   },
   textInput: {
     flex: 1,
-    // backgroundColor: "#d4a0ddff",
     borderRadius: radius.md,
     paddingHorizontal: 14,
     height: 48,
@@ -401,7 +383,7 @@ const styles = StyleSheet.create({
     top: -3,
   },
   thirdMessageBox: {
-    width: 100,
+    width: 110,
     left: 40,
     top: -1,
   },
@@ -459,14 +441,19 @@ const styles = StyleSheet.create({
   },
   pasteButton: {
     paddingHorizontal: 16,
-    paddingVertical: 6,
+    paddingVertical: 3,
     borderRadius: radius.pill,
     minWidth: 70,
     height: 40,
+    justifyContent: "center",
+    alignItems: "center",
   },
   pasteButtonText: {
     fontSize: 13,
     fontWeight: "600",
+    textAlign: "center",
+    includeFontPadding: false,
+    textAlignVertical: "center",
   },
   nextButton: {
     marginTop: 20,

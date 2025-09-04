@@ -26,12 +26,10 @@ const GiveawayStart = () => {
 
     const timers = useRef<NodeJS.Timeout[]>([]);
 
-    // Parse winners once
     useEffect(() => {
         setParsedWinners(safeJSONParse<any[]>(winnersData as string, []));
     }, [winnersData]);
 
-    // Countdown
     useEffect(() => {
         if (seconds > 0) {
             const interval = setInterval(() => {
@@ -48,7 +46,6 @@ const GiveawayStart = () => {
         }
     }, [seconds]);
 
-    // Navigate when complete
     useEffect(() => {
         if (countdownComplete) {
             router.replace({
@@ -56,13 +53,12 @@ const GiveawayStart = () => {
                 params: {
                     winnersData: JSON.stringify(parsedWinners),
                     postData,
-                    comments,
+                    comments: comments, // ✅ pass karo
                 },
             });
         }
     }, [countdownComplete, parsedWinners, postData, comments]);
 
-    // Cleanup
     useEffect(() => {
         return () => {
             timers.current.forEach((t) => clearTimeout(t));

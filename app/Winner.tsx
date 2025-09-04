@@ -1,9 +1,8 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
-    ActivityIndicator,
     Alert,
     FlatList,
     Image,
@@ -12,7 +11,7 @@ import {
     StyleSheet,
     Text,
     TouchableOpacity,
-    View,
+    View
 } from "react-native";
 import GradientScreen from "../components/GradientScreen";
 
@@ -57,10 +56,9 @@ export default function PickWinner() {
     const scrollIntervalRef = useRef<NodeJS.Timer | null>(null);
     const stopTimerRef = useRef<NodeJS.Timeout | null>(null);
     const { t } = useTranslation();
-    // Load stored data safely
+    const { winnersData, postData: postParam, comments: commentsParam } = useLocalSearchParams();
     useEffect(() => {
         let mounted = true;
-
         (async () => {
             try {
                 const storedWinner = await AsyncStorage.getItem("winnerData");
@@ -95,28 +93,23 @@ export default function PickWinner() {
         };
     }, []);
 
-    // Auto-scroll commenters (guard indices + cleanup)
+    // Auto-scroll commenters 
     useEffect(() => {
         if (!allComments.length || !isScrolling) return;
-
         let index = 0;
-
         scrollIntervalRef.current = setInterval(() => {
             const size = allComments.length || 1;
             const target = index % size;
-
             try {
                 listRef.current?.scrollToIndex({
                     index: target,
                     animated: true,
                 });
             } catch {
-                // If not measured yet, just scroll to start as a fallback
                 listRef.current?.scrollToOffset({ offset: 0, animated: true });
             }
-
             index++;
-        }, 100); // not too fast to avoid thrashing
+        }, 100);
 
         // stop after 4s
         stopTimerRef.current = setTimeout(() => {
@@ -135,7 +128,7 @@ export default function PickWinner() {
 
     const getItemLayout = useCallback(
         (_: Commenter[] | null | undefined, index: number) => ({
-            length: 84, // ~avatar + padding width
+            length: 84,
             offset: 84 * index,
             index,
         }),
@@ -151,7 +144,6 @@ export default function PickWinner() {
 
             const supported = await Linking.canOpenURL(url);
             if (!supported && Platform.OS === "android") {
-                // Try to open Instagram app scheme as a last resort
                 const igUrl = username ? `instagram://user?username=${username}` : undefined;
                 if (igUrl) {
                     const igSupported = await Linking.canOpenURL(igUrl);
@@ -166,16 +158,9 @@ export default function PickWinner() {
             Alert.alert("Profile Open Error", "Could not open profile.");
         }
     }, []);
-
     if (!allComments.length) {
-        return (
-            <View style={styles.center}>
-                <ActivityIndicator size="large" />
-                <Text>Loading commenters...</Text>
-            </View>
-        );
+        return null;
     }
-
     return (
         <GradientScreen>
             <View style={{ flex: 1, paddingVertical: 12 }}>
@@ -190,6 +175,7 @@ export default function PickWinner() {
                         windowSize={10}
                         removeClippedSubviews
                         getItemLayout={getItemLayout}
+                        contentContainerStyle={{ alignItems: "center" }}
                         renderItem={({ item }) => (
                             <TouchableOpacity
                                 style={styles.profileWrapper}
@@ -252,10 +238,7 @@ export default function PickWinner() {
                             return (
                                 <View key={`win-${idx}`} style={styles.winnerContainer}>
                                     <View style={styles.winnerRow}>
-                                        <View style={styles.rankBadge}>
-                                            <Text style={styles.rankText}>{rank}</Text>
-                                        </View>
-
+                                        {/* Avatar & Info on the left */}
                                         <TouchableOpacity
                                             onPress={() => openProfile(profileUrl, username)}
                                             style={styles.avatarContainer}
@@ -283,6 +266,10 @@ export default function PickWinner() {
                                                 </Text>
                                             )}
                                         </TouchableOpacity>
+
+                                        <View style={styles.rankBadge}>
+                                            <Text style={styles.rankText}>{rank}</Text>
+                                        </View>
                                     </View>
                                 </View>
                             );
@@ -310,9 +297,6 @@ export default function PickWinner() {
                                     return (
                                         <View key={`sub-${idx}`} style={styles.winnerContainer}>
                                             <View style={styles.winnerRow}>
-                                                <View style={styles.rankBadge}>
-                                                    <Text style={styles.rankText}>{rank}</Text>
-                                                </View>
 
                                                 <TouchableOpacity
                                                     onPress={() => openProfile(profileUrl, username)}
@@ -341,6 +325,9 @@ export default function PickWinner() {
                                                         </Text>
                                                     )}
                                                 </TouchableOpacity>
+                                                <View style={styles.rankBadge}>
+                                                    <Text style={styles.rankText}>{rank}</Text>
+                                                </View>
                                             </View>
                                         </View>
                                     );
@@ -350,7 +337,7 @@ export default function PickWinner() {
 
                         <TouchableOpacity
                             style={styles.endButton}
-                            onPress={() => router.replace("/")} // go back to home (expo-router)
+                            onPress={() => router.replace("/")}
                         >
                             <Text style={styles.endButtonText}>End Giveaway</Text>
                         </TouchableOpacity>
@@ -374,10 +361,10 @@ const styles = StyleSheet.create({
     username: { fontSize: 12, marginTop: 6, maxWidth: 72, textAlign: "center" },
 
     doneTitle: {
-        fontSize: 20,
+        fontSize: 25,
         fontWeight: "bold",
         textAlign: "center",
-        marginBottom: 20,
+        marginBottom: 25,
         marginTop: 10,
     },
 
@@ -407,8 +394,8 @@ const styles = StyleSheet.create({
         borderRadius: 19,
         justifyContent: "center",
         alignItems: "center",
-        backgroundColor: "#eee",
-        marginRight: 10,
+        backgroundColor: "#E7D7FF",
+        marginLeft: 10,
     },
     rankText: { fontWeight: "bold" },
     avatarContainer: { marginRight: 10 },

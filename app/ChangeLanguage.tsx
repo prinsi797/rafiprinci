@@ -8,7 +8,18 @@ import { FlatList, Text, TouchableOpacity, View } from "react-native";
 const languages = [
     { code: "en", label: "English", flag: "🇬🇧" },
     { code: "hi", label: "हिंदी", flag: "🇮🇳" },
-    { code: "ru", label: "Русский", flag: "🇷🇺" }
+    { code: "ru", label: "Русский", flag: "🇷🇺" },
+    { code: "af", label: "Afrikaans", flag: "🇿🇦" },
+    { code: "ar", label: "العربية", flag: "🇸🇦" },
+    { code: "de", label: "Deutsch", flag: "🇩🇪" },
+    { code: "es", label: "Español", flag: "🇪🇸" },
+    { code: "fr", label: "Français", flag: "🇫🇷" },
+    { code: "id", label: "Bahasa", flag: "🇮🇩" },
+    { code: "ja", label: "日本語", flag: "🇯🇵" },
+    { code: "ko", label: "한국어", flag: "🇰🇷" },
+    { code: "pt", label: "Português", flag: "🇵🇹" },
+    { code: "vi", label: "Tiếng Việt", flag: "🇻🇳" },
+    { code: "zh", label: "中文", flag: "🇨🇳" }
 ];
 
 export default function ChangeLanguage() {
@@ -27,40 +38,38 @@ export default function ChangeLanguage() {
     };
 
     return (
-        <View style={{ flex: 1, backgroundColor: "#fce4ec" }}>
-            {/* Custom Header */}
+        <View style={{ flex: 1, backgroundColor: "#fce4ec", paddingLeft: "5", paddingRight: "5" }} >
+
             <View
                 style={{
                     flexDirection: "row",
                     alignItems: "center",
                     paddingVertical: 15,
-                    paddingHorizontal: 10,
+                    paddingHorizontal: 5,
                     marginTop: 30,
                 }}
             >
-                {/* Back Button */}
-                <TouchableOpacity onPress={() => router.back()} style={{ padding: 5 }}>
+                <TouchableOpacity onPress={() => router.back()} style={{}}>
                     <Ionicons name="arrow-back" size={24} color="black" />
                 </TouchableOpacity>
 
-                {/* Title Center */}
                 <View style={{ flex: 1, alignItems: "center", marginRight: 30 }}>
-                    <Text style={{ fontSize: 18, fontWeight: "bold" }}>
+                    <Text style={{ fontSize: 25, fontWeight: "bold" }}>
                         {t("change_language")}
                     </Text>
                 </View>
             </View>
 
-            {/* Language List */}
             <View style={{ flex: 1, padding: 20 }}>
                 <FlatList
                     data={languages}
                     keyExtractor={(item) => item.code}
+                    showsVerticalScrollIndicator={false}
                     renderItem={({ item }) => (
                         <TouchableOpacity
                             style={{
                                 backgroundColor: "white",
-                                padding: 16,
+                                padding: 10,
                                 borderRadius: 10,
                                 flexDirection: "row",
                                 justifyContent: "space-between",
@@ -69,24 +78,29 @@ export default function ChangeLanguage() {
                             }}
                             onPress={() => selectLanguage(item.code)}
                         >
-                            <Text style={{ fontSize: 16 }}>
-                                {item.flag} {item.label}
-                            </Text>
+                            <View style={{ flexDirection: "row", alignItems: "center" }}>
+
+                                <Text style={{ fontSize: 28, marginRight: 12 }}>{item.flag}</Text>
+
+                                <Text style={{ fontSize: 18, fontWeight: "bold", color: "#8B3A99" }}>
+                                    {item.label}
+                                </Text>
+                            </View>
                             {selected === item.code && (
-                                <Ionicons name="checkmark" size={22} color="green" />
+                                <Ionicons name="checkmark" size={25} color="#8B3A99" />
                             )}
                         </TouchableOpacity>
                     )}
                 />
 
-                {/* Done Button */}
                 <TouchableOpacity
                     style={{
-                        backgroundColor: "purple",
+                        backgroundColor: "#8B3A99",
                         padding: 15,
                         borderRadius: 10,
                         alignItems: "center",
-                        marginTop: 20
+                        marginTop: 20,
+                        marginBottom: 30
                     }}
                     onPress={applyLanguage}
                 >

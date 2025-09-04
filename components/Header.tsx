@@ -1,5 +1,5 @@
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
-import { useRouter } from "expo-router";
+import { usePathname, useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { Text, TouchableOpacity, View } from "react-native";
 
@@ -11,17 +11,25 @@ export default function Header({
     showBack?: boolean;
 }) {
     const router = useRouter();
+    const pathname = usePathname();
     const { t } = useTranslation();
+
+    const isSupportPage = pathname === "/support";
+
     return (
         <View
             style={{
                 flexDirection: "row",
                 justifyContent: "space-between",
-                alignItems: "center",
+                alignItems: "center", // ✅ yahan se dono center me ayenge
                 padding: 16,
             }}
         >
-            {showBack ? (
+            {isSupportPage ? (
+                <Text style={{ fontSize: 18, fontWeight: "bold", color: "#333" }}>
+                    {t("support")}
+                </Text>
+            ) : showBack ? (
                 <TouchableOpacity
                     style={{ alignItems: "center" }}
                     onPress={() => router.push("/")}
@@ -39,20 +47,56 @@ export default function Header({
                 </TouchableOpacity>
             )}
 
-            {/* Right: Gift + Coins */}
-            <TouchableOpacity
-                style={{ alignItems: "center" }}
-                onPress={() => router.push("/Packages")}
-            >
-                <MaterialCommunityIcons
-                    name="gift-outline"
-                    size={22}
-                    color="#333"
-                />
-                <Text style={{ fontSize: 12, fontWeight: "bold" }}>
-                    {coins ?? 0}
-                </Text>
-            </TouchableOpacity>
+            {isSupportPage ? (
+                <TouchableOpacity
+                    style={{
+                        flexDirection: "row",
+                        alignItems: "center",
+                        gap: 8,
+                    }}
+                    onPress={() => router.push("/")}
+                >
+                    <Text
+                        style={{
+                            fontSize: 16,
+                            fontWeight: "bold",
+                            color: "#333",
+                        }}
+                    >
+                        {/* {t("home")} */}
+                    </Text>
+
+                    <View
+                        style={{
+                            backgroundColor: "#fff",
+                            padding: 7,
+                            borderRadius: 12,
+                            shadowColor: "#000",
+                            shadowOffset: { width: 0, height: 2 },
+                            shadowOpacity: 0.2,
+                            shadowRadius: 3,
+                            elevation: 3,
+                        }}
+                    >
+                        <Ionicons name="home" size={20} color="#65017A" />
+                    </View>
+                </TouchableOpacity>
+            ) : (
+                <TouchableOpacity
+                    style={{ alignItems: "center" }}
+                    onPress={() => router.push("/Packages")}
+                >
+                    <MaterialCommunityIcons
+                        name="gift-outline"
+                        size={22}
+                        color="#333"
+                    />
+                    <Text style={{ fontSize: 12, fontWeight: "bold" }}>
+                        {coins ?? 0} {t("coins")}
+                    </Text>
+                </TouchableOpacity>
+            )}
         </View>
+
     );
 }

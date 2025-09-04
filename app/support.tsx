@@ -1,8 +1,11 @@
 import { Ionicons } from "@expo/vector-icons";
+import { Video } from "expo-av";
 import { useRouter } from "expo-router";
 import React, { JSX, memo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
+    Image,
+    ImageBackground,
     Modal,
     Pressable,
     ScrollView,
@@ -16,16 +19,15 @@ import Header from "../components/Header";
 import { colors, radius } from "../utils/theme";
 
 type RowProps = {
-    icon: keyof typeof Ionicons.glyphMap;
+    image: any;
     label: string;
     onPress?: () => void;
 };
 
-const Row = memo(({ icon, label, onPress }: RowProps): JSX.Element => (
+const Row = memo(({ image, label, onPress }: RowProps): JSX.Element => (
     <Pressable onPress={onPress} style={styles.row}>
         <View style={styles.rowLeft}>
-            <Ionicons name={icon} size={20} />
-            <View style={{ width: 12 }} />
+            <Image source={image} style={styles.rowImage} />
             <Text style={styles.rowLabel}>{label}</Text>
         </View>
         <Ionicons name="chevron-forward" size={18} />
@@ -34,6 +36,7 @@ const Row = memo(({ icon, label, onPress }: RowProps): JSX.Element => (
 
 export default function Support(): JSX.Element {
     const [showGiveaway, setShowGiveaway] = useState(false);
+    const [showVideo, setShowVideo] = useState(false);
     const router = useRouter();
     const { t } = useTranslation();
 
@@ -47,41 +50,63 @@ export default function Support(): JSX.Element {
                     showsVerticalScrollIndicator={false}
                 >
                     <View style={styles.container}>
-                        {/* Demo Box */}
-                        <View style={styles.demoBox}>
-                            <Ionicons name="play-circle" size={56} color={colors.textLight} />
-                            <Text style={styles.demoText}>{t("play_demo")}</Text>
-                        </View>
+                        <TouchableOpacity onPress={() => setShowVideo(true)}>
+                            <ImageBackground
+                                source={require("../assets/images/thumbanil1.png")}
+                                style={styles.demoBox}
+                                imageStyle={{ borderRadius: radius.xl }}
+                            >
+                                <Ionicons name="play-circle" size={56} color="#FFFFFF" />
+                                <Text style={styles.demoText}>{t("play_demo")}</Text>
+                            </ImageBackground>
+                        </TouchableOpacity>
 
-                        {/* Support Section */}
                         <Text style={styles.sectionTitle}>{t("support")}</Text>
-                        <Row icon="help-circle" label={t("how_to_giveaway")} onPress={() => setShowGiveaway(true)} />
-                        <Row icon="chatbubbles-outline" label={t("help")} />
-                        <Row icon="star" label={t("rate_us")} />
-                        <Row icon="share-social-outline" label={t("share_app")} />
+                        <Row
+                            image={require("../assets/images/howto.png")}
+                            label={t("how_to_giveaway")}
+                            onPress={() => setShowGiveaway(true)}
+                        />
+                        <Row image={require("../assets/images/help.png")} label={t("help")} />
+                        <Row image={require("../assets/images/rateus.png")} label={t("rate_us")} />
+                        <Row image={require("../assets/images/shareus.png")} label={t("share_app")} />
 
-                        {/* History Section */}
+
                         <Text style={styles.sectionTitle}>{t("history")}</Text>
-                        <Row icon="time-outline" label={t("giveaway_history")} onPress={() => router.push("/History")} />
+                        <Row
+                            image={require("../assets/images/givehistory.png")}
+                            label={t("giveaway_history")}
+                            onPress={() => router.push("/History")}
+                        />
 
-                        {/* Preferences Section */}
                         <Text style={styles.sectionTitle}>{t("preferences")}</Text>
-                        <Row icon="globe-outline" label={t("change_language")} onPress={() => router.push("/ChangeLanguage")} />
-                        {/* <Row icon="globe-outline" label="Change Language" /> */}
+                        <Row
+                            image={require("../assets/images/language.png")}
+                            label={t("change_language")}
+                            onPress={() => router.push("/ChangeLanguage")}
+                        />
 
-                        {/* Premium Section */}
                         <Text style={styles.sectionTitle}>{t("premium")}</Text>
-                        <Row icon="globe-outline" label={t("get_coins")} onPress={() => router.push("/Packages")} />
+                        <Row
+                            image={require("../assets/images/coin.png")}
+                            label={t("get_coins")}
+                            onPress={() => router.push("/Packages")}
+                        />
 
-                        {/* Terms Section */}
                         <Text style={styles.sectionTitle}>{t("terms_conditions")}</Text>
-                        <Row icon="document-text-outline" label={t("privacy_policy")} />
-                        <Row icon="document-lock-outline" label={t("terms_conditions")} />
+                        <Row
+                            image={require("../assets/images/privacy.png")}
+                            label={t("privacy_policy")}
+                        />
+                        <Row
+                            image={require("../assets/images/termandcondition.png")}
+                            label={t("terms_conditions")}
+                        />
                     </View>
                 </ScrollView>
             </GradientScreen>
 
-            {/* Modal */}
+            {/* Giveaway Modal */}
             <Modal visible={showGiveaway} animationType="slide">
                 <View style={styles.modalContainer}>
                     <TouchableOpacity
@@ -93,13 +118,17 @@ export default function Support(): JSX.Element {
 
                     <Text style={styles.modalTitle}>{t("how_to_giveaway")}</Text>
 
-                    {/* Demo again */}
-                    <View style={styles.demoBox}>
-                        <Ionicons name="play-circle" size={56} color={colors.textLight} />
-                        <Text style={styles.demoText}>{t("play_demo")}</Text>
-                    </View>
+                    <TouchableOpacity onPress={() => setShowVideo(true)}>
+                        <ImageBackground
+                            source={require("../assets/images/thumbanil1.png")}
+                            style={styles.demoBox}
+                            imageStyle={{ borderRadius: radius.xl }}
+                        >
+                            <Ionicons name="play-circle" size={56} color="#FFFFFF" />
+                            <Text style={styles.demoText}>{t("play_demo")}</Text>
+                        </ImageBackground>
+                    </TouchableOpacity>
 
-                    {/* Steps */}
                     {[
                         { title: t("first_step"), desc: t("first_step_desc") },
                         { title: t("second_step"), desc: t("second_step_desc") },
@@ -112,6 +141,24 @@ export default function Support(): JSX.Element {
                         </View>
                     ))}
                 </View>
+            </Modal>
+
+            {/* Video Modal */}
+            <Modal visible={showVideo} transparent animationType="fade">
+                <Pressable
+                    style={styles.popupOverlay}
+                    onPress={() => setShowVideo(false)}
+                >
+                    <Pressable style={styles.videoCard} onPress={() => { }}>
+                        <Video
+                            source={require("../assets/images/preview.mp4")}
+                            style={styles.videoBox}
+                            resizeMode="contain"
+                            useNativeControls
+                            shouldPlay
+                        />
+                    </Pressable>
+                </Pressable>
             </Modal>
         </>
     );
@@ -127,22 +174,11 @@ const styles = StyleSheet.create({
         maxWidth: 600,
         paddingHorizontal: 20,
     },
-    demoBox: {
-        backgroundColor: colors.white,
-        height: 160,
-        borderRadius: radius.xl,
-        alignItems: "center",
+    popupOverlay: {
+        flex: 1,
+        backgroundColor: "rgba(0,0,0,0.5)",
         justifyContent: "center",
-        marginBottom: 18,
-    },
-    demoText: {
-        marginTop: 8,
-        fontWeight: "900",
-        color: colors.textLight,
-    },
-    sectionTitle: {
-        fontWeight: "900",
-        marginVertical: 10,
+        alignItems: "center",
     },
     row: {
         backgroundColor: colors.white,
@@ -157,8 +193,45 @@ const styles = StyleSheet.create({
         flexDirection: "row",
         alignItems: "center",
     },
+    rowImage: {
+        width: 22,
+        height: 22,
+        marginRight: 12,
+        resizeMode: "contain",
+    },
     rowLabel: {
         fontWeight: "700",
+        color: "#000",
+    },
+    videoCard: {
+        width: "90%",
+        backgroundColor: "white",
+        borderRadius: 20,
+        padding: 10,
+        alignItems: "center",
+    },
+    videoBox: {
+        width: "100%",
+        height: 250,
+        borderRadius: 12,
+        backgroundColor: "black",
+    },
+    demoBox: {
+        backgroundColor: colors.white,
+        height: 160,
+        borderRadius: radius.xl,
+        alignItems: "center",
+        justifyContent: "center",
+        marginBottom: 18,
+    },
+    demoText: {
+        marginTop: 8,
+        fontWeight: "bold",
+        color: "white",
+    },
+    sectionTitle: {
+        fontWeight: "900",
+        marginVertical: 10,
     },
     modalContainer: {
         flex: 1,
@@ -166,15 +239,15 @@ const styles = StyleSheet.create({
         padding: 20,
         paddingTop: 50,
     },
-    modalClose: {
-        position: "absolute",
-        top: 40,
-        right: 20,
-    },
     modalTitle: {
         fontWeight: "900",
         fontSize: 22,
         marginBottom: 20,
+    },
+    modalClose: {
+        position: "absolute",
+        top: 40,
+        right: 20,
     },
     stepBox: {
         backgroundColor: "white",

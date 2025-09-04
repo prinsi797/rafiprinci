@@ -30,7 +30,7 @@ export default function GradientScreen({ children, style }: Props): JSX.Element 
                 blurRadius={5}
             /> */}
             <SafeAreaView style={{ flex: 1 }}>
-                <View style={[{ flex: 1, padding: 16 }, style]}>
+                <View style={[{ flex: 1, padding: 0 }, style]}>
                     {children}
                 </View>
             </SafeAreaView>

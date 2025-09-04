@@ -18,7 +18,6 @@ import {
 } from "react-native";
 import Icon from "react-native-vector-icons/Ionicons";
 import GradientScreen from "../components/GradientScreen";
-
 // Type definitions
 interface PackageItem {
     id: number;
@@ -49,8 +48,6 @@ export default function Package() {
     const { width } = useWindowDimensions();
     const router = useRouter();
     const { t } = useTranslation();
-
-    // Fetch packages
     const fetchPacks = useCallback(async (isRefresh = false) => {
         try {
             if (!isRefresh) setLoading(true);
@@ -109,43 +106,34 @@ export default function Package() {
                 }
             }
         };
-
         loadData();
-
         return () => {
             isMounted.current = false;
         };
     }, [fetchPacks]);
 
-    // Handle package purchase
     const handlePurchase = async () => {
         if (purchasing) return;
-
         try {
             setPurchasing(true);
-
             const storedResponse = await AsyncStorage.getItem("register_response");
             if (!storedResponse) {
                 Alert.alert("❌ Error", "User not registered. Please login again.");
                 return;
             }
-
             const parsed = JSON.parse(storedResponse);
             const token = parsed?.data?.bearer_token;
             if (!token) {
                 Alert.alert("❌ Error", "Authentication token missing. Please re-register.");
                 return;
             }
-
             const selectedPack = packs.find((p) => p.id === selected);
             if (!selectedPack) {
                 Alert.alert("❌ Error", "Please select a package first.");
                 return;
             }
-
             const controller = new AbortController();
             const timeoutId = setTimeout(() => controller.abort(), 15000);
-
             const response = await axios.post(
                 "https://insta.adinsignia.com/api/purchasecoin",
                 { product_id: selectedPack.product_id },
@@ -159,25 +147,17 @@ export default function Package() {
                     signal: controller.signal,
                 }
             );
-
             clearTimeout(timeoutId);
-
             if (response.data?.success === "success") {
                 Alert.alert(
                     "🎉 Purchase Successful",
                     response.data.message || "Your purchase was completed successfully!"
                 );
-
-                // Update coins if returned from API
                 if (response.data?.data?.coin_count !== undefined) {
                     setCoins(Number(response.data.data.coin_count));
-
-                    // Also update stored response
                     parsed.data.coin_count = Number(response.data.data.coin_count);
                     await AsyncStorage.setItem("register_response", JSON.stringify(parsed));
                 }
-
-                // Refresh packs to get updated coin/giveaway info
                 fetchPacks();
             } else {
                 Alert.alert("⚠️ Purchase Failed", response.data?.message || "Something went wrong.");
@@ -203,61 +183,61 @@ export default function Package() {
     const handleBackHome = useCallback(() => {
         router.replace("/");
     }, [router]);
-
-    // Render each package
     const renderPackageItem = useCallback(
-        ({ item }: { item: PackageItem }) => (
-            <TouchableOpacity
-                onPress={() => setSelected(item.id)}
-                style={[styles.card, selected === item.id && styles.selectedCard]}
-                activeOpacity={0.8}
-            >
-                {item.label_popular && (
-                    <View
-                        style={[
-                            styles.popularBadge,
-                            { backgroundColor: item.label_color || "#8B3A99" },
-                        ]}
-                    >
-                        <Text style={styles.popularText}>
-                            {item.label_popular.toUpperCase()}
-                        </Text>
-                    </View>
-                )}
+        ({ item, index }: { item: PackageItem; index: number }) => {
 
-                <View style={styles.cardContent}>
-                    <Image
-                        source={{ uri: item.pkg_image_url, cache: "force-cache" }}
-                        style={styles.image}
-                        defaultSource={require("../assets/images/place-holder.png")}
-                        onError={(error) => console.log("Image load error:", error)}
-                    />
-                    <View style={styles.info}>
-                        <Text style={styles.packTitle} numberOfLines={2}>
-                            {item.title}
-                        </Text>
-                        <Text style={styles.coinGiveaway}>
-                            {/* Updated coin count */}
-                            {coins + item.giveaway} COINS - {item.giveaway} GIVEAWAY
-                        </Text>
+            let staticLabel = "";
+            let staticColor = "";
+
+            if (index === 0) {
+                staticLabel = "Most Popular";
+                staticColor = "#65017A";
+            } else if (index === 4) {
+                staticLabel = "Best Value";
+                staticColor = "#FFB109";
+            }
+
+            return (
+                <TouchableOpacity
+                    onPress={() => setSelected(item.id)}
+                    style={[styles.card, selected === item.id && styles.selectedCard]}
+                    activeOpacity={0.8}
+                >
+                    {staticLabel !== "" && (
+                        <View
+                            style={[
+                                styles.popularBadge,
+                                { backgroundColor: staticColor },
+                            ]}
+                        >
+                            <Text style={styles.popularText}>
+                                {staticLabel}
+                            </Text>
+                        </View>
+                    )}
+
+                    <View style={styles.cardContent}>
+                        <Image
+                            source={{ uri: item.pkg_image_url, cache: "force-cache" }}
+                            style={styles.image}
+                            defaultSource={require("../assets/images/place-holder.png")}
+                            onError={(error) => console.log("Image load error:", error)}
+                        />
+                        <View style={styles.info}>
+                            <Text style={styles.packTitle} numberOfLines={2}>
+                                {item.title}
+                            </Text>
+                            <Text style={styles.coinGiveaway}>
+                                {item.coins} COINS - {item.giveaway} GIVEAWAY
+                            </Text>
+                        </View>
+                        <Text style={styles.price}>₹{item.total_price}</Text>
                     </View>
-                    <Text style={styles.price}>₹{item.total_price}</Text>
-                </View>
-            </TouchableOpacity>
-        ),
+                </TouchableOpacity>
+            );
+        },
         [selected, coins]
     );
-
-    if (loading) {
-        return (
-            <GradientScreen>
-                <View style={[styles.container, styles.centered]}>
-                    <ActivityIndicator size="large" color="#8B3A99" />
-                    <Text style={styles.loadingText}>Loading packages...</Text>
-                </View>
-            </GradientScreen>
-        );
-    }
 
     return (
         <GradientScreen>
@@ -273,15 +253,15 @@ export default function Package() {
                         },
                     ]}
                 >
-                    {/* Header */}
                     <View style={styles.customHeader}>
                         <TouchableOpacity
                             onPress={handleBackHome}
                             style={styles.homeButton}
                             activeOpacity={0.7}
                         >
-                            <Icon name="home" size={20} color="#333" />
-                            <Text style={styles.homeText}>{t("home")}</Text>
+                            <View style={styles.iconWrapper}>
+                                <Icon name="home" size={20} color="#65017A" />
+                            </View>
                         </TouchableOpacity>
                     </View>
 
@@ -291,9 +271,8 @@ export default function Package() {
                             {t("pick_winner_subtitle")}
                         </Text>
                         <Text style={styles.giveawayText}>
-                            {t("giveaway")} : {selected ? packs.find(p => p.id === selected)?.giveaway : 6} {t("coin")}
+                            {t("giveaway")} : 6 {t("coin")}
                         </Text>
-
                     </View>
 
                     <Text style={styles.title}>{t("get_coin_pack")}</Text>
@@ -369,13 +348,23 @@ const styles = StyleSheet.create({
         justifyContent: "flex-start",
     },
     homeButton: {
+        flexDirection: "column",
         alignItems: "center",
-        padding: 5,
     },
+
+    iconWrapper: {
+        backgroundColor: "#ffff",
+        padding: 7,
+        borderRadius: 12,
+        marginBottom: 4,
+    },
+
     homeText: {
-        fontSize: 10,
-        marginTop: 2,
+        fontSize: 15,
+        fontWeight: "bold",
+        color: "#65017A",
     },
+
     header: {
         alignItems: "center",
         marginBottom: 20,
@@ -456,16 +445,17 @@ const styles = StyleSheet.create({
     },
     popularBadge: {
         position: "absolute",
-        top: -5,
-        right: 10,
+        top: -2,
+        right: -2,
         paddingHorizontal: 8,
-        paddingVertical: 4,
-        borderRadius: 12,
+        paddingVertical: 5,
+        borderTopRightRadius: 10,
+        borderBottomLeftRadius: 10,
         zIndex: 1,
     },
     popularText: {
         color: "#fff",
-        fontSize: 10,
+        fontSize: 13,
         fontWeight: "bold",
     },
     cardContent: {
@@ -475,7 +465,6 @@ const styles = StyleSheet.create({
     image: {
         width: 50,
         height: 50,
-        borderRadius: 25,
         marginRight: 15,
         resizeMode: 'cover',
     },
